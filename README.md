@@ -58,3 +58,14 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 - **html-to-image (`^1.11.13`)**: **[NEW]** Allows generating image snapshots of specific UI elements for export or thumbnail generation.
 
 ---
+
+## System context
+
+- **What it is:** Employee Relations subsystem of the VOS ERP.
+- **Owns:** tasks, HR applications, travel requests, expense reports, announcements, attendance, and payslips.
+- **Does not own:** the ERP shell or authentication (`iot-system`) or accounting settlement.
+- **Runtime:** Next.js app at this root on port 3000.
+- **Repository:** `vertextechcorpofficial-create/employee-relations` (public).
+- **Depends on:** Directus for persistence.
+- **Status:** active.
+
