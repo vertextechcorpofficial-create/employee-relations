@@ -1,4 +1,5 @@
 "use client";
+import { fileLink } from "@/lib/file-link";
 
 import { useState } from "react";
 import type { ExpenseDraft, DisbursementDraft } from "../types/salesman-wer.schema";
@@ -10,11 +11,10 @@ import { Edit2, Trash2, Plus, Image as ImageIcon, FileSpreadsheet } from "lucide
 import { ImagePreviewModal } from "./ImagePreviewModal";
 import { cn } from "@/lib/utils";
 
-const DIRECTUS_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") ?? "";
 
 function toAssetUrl(raw: string): string {
   const uuid = raw.replace(/^\/assets\//, "");
-  return `${DIRECTUS_URL}/assets/${uuid}`;
+  return fileLink(uuid);
 }
 
 interface ExpenseLinesTableProps {

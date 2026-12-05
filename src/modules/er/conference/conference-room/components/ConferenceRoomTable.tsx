@@ -1,4 +1,5 @@
 "use client";
+import { fileLink } from "@/lib/file-link";
 import React, { useState } from "react";
 import { useConferenceRoomContext } from "../providers/ConferenceRoomProvider";
 import { Button } from "@/components/ui/button";
@@ -112,7 +113,7 @@ export const ConferenceRoomTable = () => {
                   <TableRow key={room.id} className="group hover:bg-muted/10 transition-colors">
                     <TableCell className="pl-6">
                       <Avatar className="h-10 w-10 border shadow-sm">
-                        <AvatarImage src={`${process.env.NEXT_PUBLIC_API_BASE_URL || ""}/assets/${room.image}`} className="object-cover" />
+                        <AvatarImage src={fileLink(room.image)} className="object-cover" />
                         <AvatarFallback className="bg-primary/10 text-primary">
                           {room.name.substring(0, 2).toUpperCase()}
                         </AvatarFallback>

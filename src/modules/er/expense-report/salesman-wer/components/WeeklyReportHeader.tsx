@@ -1,4 +1,5 @@
 "use client";
+import { fileLink } from "@/lib/file-link";
 
 import { useState } from "react";
 import type { Supplier, ExpenseDraftHeader, DisbursementDraft, ExpenseAttachment } from "../types/salesman-wer.schema";
@@ -410,7 +411,7 @@ export function WeeklyReportHeader({
             {attachments.length > 0 && (
               <div className="grid grid-cols-1 gap-2 max-h-[160px] overflow-y-auto pr-1">
                 {attachments.map((file) => {
-                  const assetUrl = `${process.env.NEXT_PUBLIC_API_BASE_URL || ""}/assets/${file.file_url}`;
+                  const assetUrl = fileLink(file.file_url);
                   return (
                     <div
                       key={file.id}
