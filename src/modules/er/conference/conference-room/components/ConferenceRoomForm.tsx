@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
+import { fileLink } from "@/lib/file-link";
 import React, { useEffect, useState, useRef } from "react";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -228,7 +229,7 @@ export const ConferenceRoomForm: React.FC<ConferenceRoomFormProps> = ({ id, onSu
                   {selectedFile || currentImage ? (
                     <div className="absolute inset-2 rounded-md overflow-hidden bg-black/5">
                       <img
-                        src={selectedFile ? URL.createObjectURL(selectedFile) : `${process.env.NEXT_PUBLIC_API_BASE_URL || ""}/assets/${currentImage}`}
+                        src={selectedFile ? URL.createObjectURL(selectedFile) : fileLink(currentImage)}
                         alt="Room Preview"
                         className="w-full h-full object-cover"
                       />
