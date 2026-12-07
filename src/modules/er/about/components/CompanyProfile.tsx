@@ -1,4 +1,5 @@
 "use client";
+import { fileLink } from "@/lib/file-link";
 
 import * as React from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -80,8 +81,7 @@ export function CompanyProfile({ company }: { company: Company }) {
     if (logoUrl.startsWith("http") || logoUrl.startsWith("data:")) {
       return logoUrl;
     }
-    const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") || "";
-    return `${baseUrl}/assets/${logoUrl}`;
+    return fileLink(logoUrl);
   };
 
   const fullAddress = [

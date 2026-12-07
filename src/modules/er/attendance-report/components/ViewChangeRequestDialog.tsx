@@ -1,4 +1,5 @@
 "use client";
+import { fileLink } from "@/lib/file-link";
 
 import { useState } from "react";
 import { format, isValid } from "date-fns";
@@ -152,7 +153,7 @@ export function ViewChangeRequestDialog({
                   return (
                     <a
                       key={fileData.id}
-                      href={`${process.env.NEXT_PUBLIC_API_BASE_URL}/assets/${fileData.id}`}
+                      href={fileLink(fileData.id)}
                       target="_blank"
                       rel="noreferrer"
                       className="text-sm text-blue-600 hover:underline bg-slate-50 dark:bg-slate-800/50 p-2 rounded-md border border-slate-100 dark:border-slate-800 flex items-center"

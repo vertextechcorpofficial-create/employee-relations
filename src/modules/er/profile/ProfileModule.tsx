@@ -1,4 +1,5 @@
 "use client";
+import { fileLink } from "@/lib/file-link";
 
 import { UserProfile, EmployeeFileRecord } from "./types";
 import {
@@ -39,7 +40,7 @@ export function ProfileModule({ profile, files = [] }: ProfileModuleProps) {
     .join(" ");
 
   const initials = (profile.user_fname?.[0] || "") + (profile.user_lname?.[0] || "");
-  const avatarUrl = profile.user_image ? `${process.env.NEXT_PUBLIC_API_BASE_URL}/assets/${profile.user_image}` : "";
+  const avatarUrl = fileLink(profile.user_image);
 
   return (
     <div className="space-y-6">
@@ -205,7 +206,7 @@ export function ProfileModule({ profile, files = [] }: ProfileModuleProps) {
                           <div className="shrink-0 flex items-center justify-center">
                             {file.file_ref && (
                               <Link 
-                                href={`${process.env.NEXT_PUBLIC_API_BASE_URL}/assets/${file.file_ref}?download`} 
+                                href={fileLink(file.file_ref, { download: true })} 
                                 target="_blank" 
                                 className="p-2 rounded-full hover:bg-primary/10 hover:text-primary transition-colors inline-flex"
                                 title="Download File"
