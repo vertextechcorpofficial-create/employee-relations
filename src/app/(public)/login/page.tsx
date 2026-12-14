@@ -238,7 +238,17 @@ function LoginForm() {
                                     <div className="space-y-2.5">
                                         <div className="flex items-center justify-between ml-1">
                                             <Label className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-white/40">Password</Label>
-                                            <button type="button" className="text-[9px] font-bold text-slate-400 dark:text-white/20 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors" disabled>Forgot?</button>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    if (process.env.NEXT_PUBLIC_IOT_RECOVERY_URL) {
+                                                        window.open(process.env.NEXT_PUBLIC_IOT_RECOVERY_URL, "_blank", "noopener,noreferrer");
+                                                    } else {
+                                                        toast.info("Ask an administrator to reset your password.");
+                                                    }
+                                                }}
+                                                className="text-[9px] font-bold text-slate-500 dark:text-white/40 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors"
+                                            >Forgot?</button>
                                         </div>
                                         <div className="relative group/field">
                                             <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 dark:text-white/20 group-focus-within/field:text-cyan-500 transition-colors" />
