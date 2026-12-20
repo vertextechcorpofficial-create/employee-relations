@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { signedInUserId } from "@/lib/er-signed-in-user";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -16,9 +17,14 @@ function getAuthHeader(): Record<string, string> {
 
 export async function POST(request: NextRequest) {
   try {
+    // Always filed for the signed-in person; a userId in the form is ignored.
+    const userId = await signedInUserId();
+    if (!userId) {
+      return NextResponse.json({ message: "Not signed in" }, { status: 401 });
+    }
+
     const formData = await request.formData();
 
-    const userId = formData.get("userId");
     const logDate = formData.get("logDate");
     const reason = formData.get("reason");
     const proofs = formData.getAll("proof") as File[];
