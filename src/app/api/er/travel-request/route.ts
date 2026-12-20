@@ -5,7 +5,6 @@ import { cookies } from "next/headers";
 import { decodeJwtPayload } from "@/lib/auth-utils";
 import {
   fetchTravelRequests,
-  fetchAllTravelRequestsForApproval,
   createTravelRequest,
 } from "@/modules/er/travel-request/services/travel-request.service";
 import { TravelRequestFormInputSchema } from "@/modules/er/travel-request/types/schema";
@@ -30,8 +29,11 @@ export async function GET(request: NextRequest) {
     const scope = searchParams.get("scope");
 
     if (scope === "approvals") {
-      const requests = await fetchAllTravelRequestsForApproval();
-      return NextResponse.json({ data: requests }, { status: 200 });
+      // This staff page lists only the person's own requests; approving is done on HR's travel request approval page.
+      return NextResponse.json(
+        { message: "Approving travel requests is done on HR's travel request approval page" },
+        { status: 403 }
+      );
     }
 
     const requests = await fetchTravelRequests(userId);

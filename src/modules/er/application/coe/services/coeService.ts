@@ -1,4 +1,4 @@
-import { CreateCOEInput, COERequest, UpdateCOEInput } from "../type";
+import type { CreateCOEInput, COERequest, UpdateCOEInput } from "../type";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 

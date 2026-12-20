@@ -7,6 +7,29 @@ const FOLDER_NAME = "employee_concern";
 
 export const runtime = "nodejs";
 
+// The same file types the concern form offers. Anything else (a web page, an SVG image) is refused: files are shown on
+// the site itself, where such a file could run a script for whoever opens it.
+const ALLOWED_MIME_TYPES = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+  "video/x-msvideo",
+  "video/x-matroska",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+];
+const ALLOWED_EXTENSIONS = [".pdf", ".jpg", ".jpeg", ".png", ".gif", ".webp", ".mp4", ".webm", ".mov", ".avi", ".mkv", ".doc", ".docx"];
+
+function isAllowedFile(filename: string, mimeType: string): boolean {
+  const ext = filename.includes(".") ? filename.substring(filename.lastIndexOf(".")).toLowerCase() : "";
+  return ALLOWED_EXTENSIONS.includes(ext) && (ALLOWED_MIME_TYPES.includes(mimeType) || mimeType === "application/octet-stream");
+}
+
 export async function POST(req: NextRequest) {
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_NAME)?.value;
@@ -25,6 +48,13 @@ export async function POST(req: NextRequest) {
 
     if (!file) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
+    }
+
+    if (!isAllowedFile(file.name, file.type)) {
+      return NextResponse.json(
+        { error: "Invalid file type. Only PDF, Word, image (JPG, PNG, GIF, WEBP) and video files are allowed." },
+        { status: 400 },
+      );
     }
 
     if (file.size > 10 * 1024 * 1024) {

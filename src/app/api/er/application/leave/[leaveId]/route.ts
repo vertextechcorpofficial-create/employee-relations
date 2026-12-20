@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { LeaveService } from "@/modules/er/application/leave/services/leaveService";
 import { UpdateLeaveSchema } from "@/modules/er/application/leave/types";
+import { signedInUserId } from "@/lib/er-signed-in-user";
 import { ZodError } from "zod";
 
 const COOKIE_NAME = "vos_access_token";
@@ -27,11 +28,14 @@ export async function PATCH(
     const leaves = await LeaveService.fetchAll();
     const currentLeave = leaves.find((l) => l.leave_id === id);
 
-    if (!currentLeave) {
+    // Only the signed-in person's own leave request; any other id answers "not found".
+    const signedInId = await signedInUserId();
+    if (!currentLeave || !signedInId || Number(currentLeave.user_id) !== signedInId) {
       return NextResponse.json({ ok: false, message: "Leave request not found" }, { status: 404 });
     }
 
-    const userId = validatedData.user_id ?? currentLeave.user_id;
+    delete validatedData.user_id; // a leave request stays with the person who filed it
+    const userId = currentLeave.user_id;
     const leaveType = validatedData.leave_type ?? currentLeave.leave_type;
     const isPaid = validatedData.is_paid !== undefined ? validatedData.is_paid : currentLeave.is_paid;
     const totalDays = validatedData.total_days !== undefined ? validatedData.total_days : currentLeave.total_days;

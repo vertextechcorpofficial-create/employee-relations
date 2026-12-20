@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
-import { AttendanceChangeRequest, AttendanceChangeRequestFile } from "../../../../modules/er/attendance-report/type";
+import { NextResponse } from "next/server";
+import type { AttendanceChangeRequest, AttendanceChangeRequestFile } from "../../../../modules/er/attendance-report/type";
+import { signedInUserId } from "@/lib/er-signed-in-user";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -36,19 +37,13 @@ async function directusFetch(path: string, options: RequestInit = {}) {
   return response.json();
 }
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get("userId");
-
-    if (!userId || isNaN(Number(userId))) {
-      return NextResponse.json(
-        { message: "Invalid or missing userId parameter" },
-        { status: 400 }
-      );
+    // Always the signed-in person's own report; a userId in the address is ignored.
+    const userIdNum = await signedInUserId();
+    if (!userIdNum) {
+      return NextResponse.json({ message: "Not signed in" }, { status: 401 });
     }
-
-    const userIdNum = Number(userId);
     console.log(`[Attendance Report] Fetching data for user_id: ${userIdNum}`);
 
     const [userResponse, attendanceLogsResponse, changeRequestsResponse, leaveRequestsResponse, undertimeRequestsResponse] = await Promise.all([
