@@ -37,8 +37,10 @@ export async function GET() {
   }
 
   try {
+    // Only the signed-in person's own requests; a sign-in without a usable id lists nothing (never everyone's).
     const employeeId = extractEmployeeId(token);
-    const requests = await COEService.fetchAll(employeeId ?? undefined);
+    if (!employeeId) return NextResponse.json({ ok: true, data: [] });
+    const requests = await COEService.fetchAll(employeeId);
 
     return NextResponse.json({ ok: true, data: requests });
   } catch (error: unknown) {

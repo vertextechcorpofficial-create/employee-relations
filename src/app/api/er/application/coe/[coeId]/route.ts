@@ -1,26 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { COEService } from "@/modules/er/application/coe/services/coeService";
-import { UpdateCOESchema } from "@/modules/er/application/coe/type";
+import { OwnCOEUpdateSchema } from "@/modules/er/application/coe/type";
+import { findOwnRecord, isPending, signedInUserId } from "@/lib/er-signed-in-user";
 import { ZodError } from "zod";
-
-const COOKIE_NAME = "vos_access_token";
 
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ coeId: string }> }
 ) {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(COOKIE_NAME)?.value;
+  const userId = await signedInUserId();
   const { coeId } = await params;
 
-  if (!token) {
+  if (!userId) {
     return NextResponse.json({ ok: false, message: "Unauthorized" }, { status: 401 });
+  }
+
+  // Only the signed-in person's own request; any other id answers "not found". Only while it is still pending.
+  const own = await findOwnRecord("coe_requests", coeId, "employee_id", userId, ["status"]);
+  if (!own) {
+    return NextResponse.json({ ok: false, message: "COE request not found" }, { status: 404 });
+  }
+  if (!isPending(own)) {
+    return NextResponse.json({ ok: false, message: "Only a pending COE request can be changed or cancelled" }, { status: 409 });
   }
 
   try {
     const body = await req.json();
-    const validatedData = UpdateCOESchema.parse(body);
+    // Staff change their purpose and remarks or cancel; approving and HR's fields are not theirs to set.
+    const validatedData = OwnCOEUpdateSchema.parse(body);
 
     const updatedRequest = await COEService.update(parseInt(coeId), validatedData);
     return NextResponse.json({ ok: true, data: updatedRequest });

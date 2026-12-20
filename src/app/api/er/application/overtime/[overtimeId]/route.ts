@@ -1,25 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { OvertimeService } from "@/modules/er/application/overtime/services/overtimeService";
 import { UpdateOvertimeSchema } from "@/modules/er/application/overtime/types";
+import { findOwnRecord, isPending, signedInUserId } from "@/lib/er-signed-in-user";
 import { ZodError } from "zod";
-
-const COOKIE_NAME = "vos_access_token";
 
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ overtimeId: string }> }
 ) {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(COOKIE_NAME)?.value;
+  const userId = await signedInUserId();
 
-  if (!token) return NextResponse.json({ ok: false, message: "Unauthorized" }, { status: 401 });
+  if (!userId) return NextResponse.json({ ok: false, message: "Unauthorized" }, { status: 401 });
 
   const overtimeId = (await params).overtimeId;
 
+  // Only the signed-in person's own request; any other id answers "not found". Only while it is still pending.
+  const own = await findOwnRecord("overtime_request", overtimeId, "user_id", userId, ["status"]);
+  if (!own) {
+    return NextResponse.json({ ok: false, message: "Overtime request not found" }, { status: 404 });
+  }
+  if (!isPending(own)) {
+    return NextResponse.json({ ok: false, message: "Only a pending overtime request can be changed" }, { status: 409 });
+  }
+
   try {
     const body = await req.json();
-    const validatedData = UpdateOvertimeSchema.parse(body);
+    // The request stays with the person who filed it (their department is looked up again from them), and a change
+    // restarts its approval at the first level; the form's values for these are ignored.
+    const validatedData = UpdateOvertimeSchema.parse({ ...body, user_id: userId });
+    delete validatedData.department_id;
+    validatedData.current_approval_level = 1;
 
     const updatedRequest = await OvertimeService.update(parseInt(overtimeId), validatedData);
     return NextResponse.json({ ok: true, data: updatedRequest });
