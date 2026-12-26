@@ -108,12 +108,21 @@ export function AttendanceReportTable({ data, userId, onRefresh }: AttendanceRep
       header: "Time Out",
       cell: ({ row }) => {
         const val = row.getValue("time_out") as string;
+        const logDate = row.original.log_date;
         const timeOutStr = formatDateTime(val, "hh:mm a");
         const isUndertime = row.original.is_undertime;
+        const isNextDay = Boolean(
+          val && logDate && val.includes("T") && val.split("T")[0] > logDate.split("T")[0]
+        );
         
         return (
           <div className="flex items-center gap-2">
             <span className="font-medium text-slate-700 dark:text-slate-300">{timeOutStr}</span>
+            {isNextDay && (
+              <Badge variant="outline" className="text-[10px] h-5 px-1.5 bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800">
+                +1d
+              </Badge>
+            )}
             {isUndertime && (
               <Badge variant="outline" className="text-[10px] h-5 px-1.5 bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:border-purple-800">
                 Undertime

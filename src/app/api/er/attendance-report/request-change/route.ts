@@ -30,6 +30,7 @@ export async function POST(request: NextRequest) {
     const break_start = formData.get("break_start") as string | null;
     const break_end = formData.get("break_end") as string | null;
     const time_out = formData.get("time_out") as string | null;
+    const time_out_next_day = formData.get("time_out_next_day") === "true";
 
     if (!userId || !logDate || !reason) {
       return NextResponse.json(
@@ -67,10 +68,28 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    let finalReason = String(reason);
+    if (time_out && time_out_next_day) {
+      const logDatePart = String(logDate).split("T")[0];
+      const parts = logDatePart.split("-");
+      let nextDateStr = "";
+      if (parts.length === 3) {
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        d.setDate(d.getDate() + 1);
+        nextDateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+      const nextDayTag = nextDateStr
+        ? `[Time Out: Next Day (${nextDateStr})]`
+        : "[Time Out: Next Day (+1d)]";
+      if (!finalReason.includes("[Time Out: Next Day")) {
+        finalReason = `${nextDayTag}\n${finalReason}`;
+      }
+    }
+
     const payload: Record<string, unknown> = {
       user_id: Number(userId),
       log_date: logDate,
-      reason: reason,
+      reason: finalReason,
       status: "pending",
     };
 

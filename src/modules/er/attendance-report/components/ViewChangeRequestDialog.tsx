@@ -114,7 +114,14 @@ export function ViewChangeRequestDialog({
             </div>
             <div>
               <p className="text-muted-foreground mb-1">Requested Time Out</p>
-              <p className="font-medium">{formatTimeOnly(request.time_out)}</p>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <p className="font-medium">{formatTimeOnly(request.time_out)}</p>
+                {request.reason?.includes("[Time Out: Next Day") && (
+                  <span className="inline-flex items-center rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:ring-indigo-800">
+                    Next Day (+1d)
+                  </span>
+                )}
+              </div>
             </div>
             <div>
               <p className="text-muted-foreground mb-1">Lunch Start</p>
