@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Edit, AlertCircle, Clock, Palmtree, UserX } from "lucide-react";
+import { MoreHorizontal, Edit, AlertCircle, Clock, Palmtree, UserX, Coffee } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -51,11 +51,24 @@ export function AttendanceReportTable({ data, userId, onRefresh }: AttendanceRep
       accessorKey: "log_date",
       header: "Date",
       cell: ({ row }) => {
-        const dateStr = formatDateTime(row.getValue("log_date") as string, "MMM dd, yyyy");
+        const logDate = row.getValue("log_date") as string;
+        const dateStr = formatDateTime(logDate, "MMM dd, yyyy");
+        const dayStr = formatDateTime(logDate, "EEEE");
         const hasPending = row.original.has_pending_change_request;
+        const isRestDay = row.original.is_rest_day;
         return (
           <div className="flex items-center gap-2">
-            <span className="font-medium">{dateStr}</span>
+            <div className="flex flex-col">
+              <span className="font-medium leading-tight">{dateStr}</span>
+              {dayStr !== "-" && (
+                <span className="text-xs text-muted-foreground">{dayStr}</span>
+              )}
+            </div>
+            {isRestDay && (
+              <Badge variant="outline" className="text-[10px] h-5 px-1.5 bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800">
+                Rest Day
+              </Badge>
+            )}
             {hasPending && (
               <Badge variant="outline" className="text-[10px] h-5 px-1.5 bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800">
                 Change Pending
@@ -95,12 +108,21 @@ export function AttendanceReportTable({ data, userId, onRefresh }: AttendanceRep
       header: "Time Out",
       cell: ({ row }) => {
         const val = row.getValue("time_out") as string;
+        const logDate = row.original.log_date;
         const timeOutStr = formatDateTime(val, "hh:mm a");
         const isUndertime = row.original.is_undertime;
+        const isNextDay = Boolean(
+          val && logDate && val.includes("T") && val.split("T")[0] > logDate.split("T")[0]
+        );
         
         return (
           <div className="flex items-center gap-2">
             <span className="font-medium text-slate-700 dark:text-slate-300">{timeOutStr}</span>
+            {isNextDay && (
+              <Badge variant="outline" className="text-[10px] h-5 px-1.5 bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800">
+                +1d
+              </Badge>
+            )}
             {isUndertime && (
               <Badge variant="outline" className="text-[10px] h-5 px-1.5 bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-900/30 dark:text-purple-400 dark:border-purple-800">
                 Undertime
@@ -179,9 +201,18 @@ export function AttendanceReportTable({ data, userId, onRefresh }: AttendanceRep
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => {
-                const isAbsent = !row.original.time_in;
+                const hasAttendance = Boolean(
+                  row.original.time_in ||
+                  row.original.time_out ||
+                  row.original.lunch_start ||
+                  row.original.lunch_end ||
+                  row.original.break_start ||
+                  row.original.break_end
+                );
+                const isAbsent = !hasAttendance;
                 const isLeave = row.original.is_on_leave;
                 const isPendingLeave = row.original.is_pending_leave;
+                const isRestDay = row.original.is_rest_day;
                 
                 return (
                   <TableRow
@@ -193,9 +224,13 @@ export function AttendanceReportTable({ data, userId, onRefresh }: AttendanceRep
                           ? "bg-sky-50/50 hover:bg-sky-100/50 dark:bg-sky-950/10 dark:hover:bg-sky-950/20"
                           : isAbsent && isPendingLeave
                             ? "bg-amber-50/50 hover:bg-amber-100/50 dark:bg-amber-950/10 dark:hover:bg-amber-950/20"
-                            : isAbsent 
-                              ? "bg-rose-50/50 hover:bg-rose-100/50 dark:bg-rose-950/10 dark:hover:bg-rose-950/20" 
-                              : "hover:bg-muted/30"
+                            : isAbsent && isRestDay
+                              ? "bg-indigo-50/40 hover:bg-indigo-100/40 dark:bg-indigo-950/10 dark:hover:bg-indigo-950/20"
+                              : isAbsent 
+                                ? "bg-rose-50/50 hover:bg-rose-100/50 dark:bg-rose-950/10 dark:hover:bg-rose-950/20" 
+                                : isRestDay
+                                  ? "bg-indigo-50/20 hover:bg-indigo-100/30 dark:bg-indigo-950/10 dark:hover:bg-indigo-950/20"
+                                  : "hover:bg-muted/30"
                       )}
                     >
                     {isAbsent ? (
@@ -209,11 +244,12 @@ export function AttendanceReportTable({ data, userId, onRefresh }: AttendanceRep
                           "font-medium", 
                           isLeave ? "text-sky-600 dark:text-sky-400" : 
                           isPendingLeave ? "text-amber-600 dark:text-amber-500" : 
+                          isRestDay ? "text-indigo-600 dark:text-indigo-400" :
                           "text-rose-600 dark:text-rose-500"
                         )}>
                           <div className="flex items-center gap-2">
-                            {isLeave ? <Palmtree className="h-4 w-4" /> : isPendingLeave ? <Clock className="h-4 w-4" /> : <UserX className="h-4 w-4" />}
-                            <span>{isLeave ? "On Leave" : isPendingLeave ? "Leave Pending" : "Absent"}</span>
+                            {isLeave ? <Palmtree className="h-4 w-4" /> : isPendingLeave ? <Clock className="h-4 w-4" /> : isRestDay ? <Coffee className="h-4 w-4" /> : <UserX className="h-4 w-4" />}
+                            <span>{isLeave ? "On Leave" : isPendingLeave ? "Leave Pending" : isRestDay ? "Rest Day" : "Absent"}</span>
                             {(isLeave || isPendingLeave) && row.original.leave_details && (
                               <Badge variant="outline" className={cn(
                                 "text-[10px] h-5 px-1.5 ml-2 border",

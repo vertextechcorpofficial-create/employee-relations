@@ -24,6 +24,7 @@ export const AttendanceLogSchema = z.object({
   leave_details: z.any().optional(),
   is_undertime: z.boolean().optional(),
   undertime_details: z.any().optional(),
+  is_rest_day: z.boolean().optional(),
 });
 
 export type AttendanceLog = z.infer<typeof AttendanceLogSchema>;
@@ -89,10 +90,32 @@ export interface UndertimeRequest {
   [key: string]: unknown;
 }
 
+export interface UserSchedule {
+  id: number;
+  user_id: number;
+  working_days?: number | null;
+  rest_day?: string | null;
+  work_start?: string | null;
+  work_end?: string | null;
+  workdays_note?: string | null;
+  is_flexible?: number | boolean | null;
+}
+
+export interface DepartmentSchedule {
+  schedule_id: number;
+  department_id: number;
+  working_days?: number | null;
+  work_start?: string | null;
+  work_end?: string | null;
+  workdays_note?: string | null;
+}
+
 export interface AttendanceReportData {
   user: User;
   attendanceLogs: AttendanceLog[];
   changeRequests?: AttendanceChangeRequest[];
   leaveRequests?: LeaveRequest[];
   undertimeRequests?: UndertimeRequest[];
+  userSchedule?: UserSchedule | null;
+  departmentSchedule?: DepartmentSchedule | null;
 }

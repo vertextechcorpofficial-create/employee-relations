@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
     const userIdNum = Number(userId);
     console.log(`[Attendance Report] Fetching data for user_id: ${userIdNum}`);
 
-    const [userResponse, attendanceLogsResponse, changeRequestsResponse, leaveRequestsResponse, undertimeRequestsResponse] = await Promise.all([
+    const [userResponse, attendanceLogsResponse, changeRequestsResponse, leaveRequestsResponse, undertimeRequestsResponse, userScheduleResponse] = await Promise.all([
       directusFetch(`/items/user?filter[user_id][_eq]=${userIdNum}`),
       directusFetch(
         `/items/attendance_log?filter[user_id][_eq]=${userIdNum}&sort=-log_date&limit=-1`
@@ -65,6 +65,9 @@ export async function GET(request: NextRequest) {
       directusFetch(
         `/items/undertime_request?filter[user_id][_eq]=${userIdNum}&limit=-1`
       ).catch(() => ({ data: [] })),
+      directusFetch(
+        `/items/user_schedule?filter[user_id][_eq]=${userIdNum}&limit=1`
+      ).catch(() => ({ data: [] })),
     ]);
 
     const user = userResponse.data?.[0];
@@ -72,6 +75,7 @@ export async function GET(request: NextRequest) {
     const changeRequests = changeRequestsResponse.data || [];
     const leaveRequests = leaveRequestsResponse.data || [];
     const undertimeRequests = undertimeRequestsResponse.data || [];
+    const userSchedule = userScheduleResponse.data?.[0] || null;
 
     console.log(`[Attendance Report] Fetched ${leaveRequests.length} leave requests.`);
     if (leaveRequests.length > 0) {
@@ -108,16 +112,19 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Fetch department name if user has a department
+    // Fetch department name and department schedule if user has a department
+    let departmentSchedule = null;
     if (user.user_department) {
-      try {
-        const deptResponse = await directusFetch(
+      const [deptResult, deptScheduleResult] = await Promise.all([
+        directusFetch(
           `/items/department/${user.user_department}?fields=department_id,department_name`
-        );
-        user.department_name = deptResponse.data?.department_name || null;
-      } catch {
-        user.department_name = null;
-      }
+        ).catch(() => null),
+        directusFetch(
+          `/items/department_schedule?filter[department_id][_eq]=${user.user_department}&limit=1`
+        ).catch(() => ({ data: [] })),
+      ]);
+      user.department_name = deptResult?.data?.department_name || null;
+      departmentSchedule = deptScheduleResult?.data?.[0] || null;
     }
 
     return NextResponse.json(
@@ -127,6 +134,8 @@ export async function GET(request: NextRequest) {
         changeRequests,
         leaveRequests,
         undertimeRequests,
+        userSchedule,
+        departmentSchedule,
       },
       { status: 200 }
     );

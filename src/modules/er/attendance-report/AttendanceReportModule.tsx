@@ -29,6 +29,7 @@ import {
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { AttendanceLog, AttendanceChangeRequest, LeaveRequest } from "./type";
+import { getRestDayIndices, isDateRestDay } from "./utils/restDay";
 import { cn } from "@/lib/utils";
 
 interface AttendanceReportModuleProps {
@@ -41,6 +42,7 @@ function fillMissingWorkDays(
   logs: AttendanceLog[], 
   changeRequests: AttendanceChangeRequest[] = [],
   leaveRequests: LeaveRequest[] = [],
+  restDayIndices: Set<number> = new Set([0]),
   fromDateStr?: string,
   toDateStr?: string
 ): AttendanceLog[] {
@@ -87,56 +89,51 @@ function fillMissingWorkDays(
 
   const filledLogs: AttendanceLog[] = [...logs];
 
-  // Iterate through all dates in the range
+  // Iterate through all dates in the range (Monday through Sunday)
   const currentDate = new Date(minDate);
   while (currentDate <= maxDate) {
-    const dayOfWeek = currentDate.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+    const dateStr = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}-${String(currentDate.getDate()).padStart(2, "0")}`;
 
-    // Only process Monday (1) through Saturday (6), skip Sunday (0)
-    if (dayOfWeek >= 1 && dayOfWeek <= 6) {
-      const dateStr = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}-${String(currentDate.getDate()).padStart(2, "0")}`;
+    // If this date doesn't exist in logs, add an absent entry
+    if (!existingDates.has(dateStr)) {
+      const pendingReq = changeRequests.find((req: AttendanceChangeRequest) => {
+        const reqDateStr = new Date(req.log_date).toISOString().split('T')[0];
+        return reqDateStr === dateStr;
+      });
 
-      // If this date doesn't exist in logs, add an absent entry
-      if (!existingDates.has(dateStr)) {
+      // Check if there is an overlapping leave request
+      const leave = leaveRequests.find((l: LeaveRequest) => {
+        if (!l.leave_start || !l.leave_end) return false;
+        if (l.status !== 'approved' && l.status !== 'pending') return false;
         
-        const pendingReq = changeRequests.find((req: AttendanceChangeRequest) => {
-          const reqDateStr = new Date(req.log_date).toISOString().split('T')[0];
-          return reqDateStr === dateStr;
-        });
+        const startDateStr = l.leave_start.split('T')[0];
+        const endDateStr = l.leave_end.split('T')[0];
 
-        // Check if there is an overlapping leave request
-        const leave = leaveRequests.find((l: LeaveRequest) => {
-          if (!l.leave_start || !l.leave_end) return false;
-          if (l.status !== 'approved' && l.status !== 'pending') return false;
-          
-          const startDateStr = l.leave_start.split('T')[0];
-          const endDateStr = l.leave_end.split('T')[0];
+        return dateStr >= startDateStr && dateStr <= endDateStr;
+      });
 
-          return dateStr >= startDateStr && dateStr <= endDateStr;
-        });
-
-        filledLogs.push({
-          log_id: -1, // Temporary ID for absent entries
-          user_id: logs[0]?.user_id || 0,
-          log_date: dateStr,
-          time_in: null,
-          time_out: null,
-          lunch_start: null,
-          lunch_end: null,
-          break_start: null,
-          break_end: null,
-          status: null,
-          approval_status: null,
-          department_id: null,
-          image_time_in: null,
-          image_time_out: null,
-          has_pending_change_request: !!pendingReq,
-          pending_change_request: pendingReq || undefined,
-          is_on_leave: !!leave && leave.status === 'approved',
-          is_pending_leave: !!leave && leave.status === 'pending',
-          leave_details: leave || undefined,
-        });
-      }
+      filledLogs.push({
+        log_id: -1, // Temporary ID for absent entries
+        user_id: logs[0]?.user_id || 0,
+        log_date: dateStr,
+        time_in: null,
+        time_out: null,
+        lunch_start: null,
+        lunch_end: null,
+        break_start: null,
+        break_end: null,
+        status: null,
+        approval_status: null,
+        department_id: null,
+        image_time_in: null,
+        image_time_out: null,
+        has_pending_change_request: !!pendingReq,
+        pending_change_request: pendingReq || undefined,
+        is_on_leave: !!leave && leave.status === 'approved',
+        is_pending_leave: !!leave && leave.status === 'pending',
+        leave_details: leave || undefined,
+        is_rest_day: isDateRestDay(dateStr, restDayIndices),
+      });
     }
 
     // Move to next day
@@ -159,7 +156,7 @@ export default function AttendanceReportModule({
   const [openFromPopover, setOpenFromPopover] = useState(false);
   const [openToPopover, setOpenToPopover] = useState(false);
 
-  const { user, attendanceLogs, changeRequests, leaveRequests, isLoading, error, refresh } =
+  const { user, attendanceLogs, changeRequests, leaveRequests, userSchedule, departmentSchedule, isLoading, error, refresh } =
     useAttendanceReport(initialUserId);
 
   const handleRefresh = async () => {
@@ -174,8 +171,10 @@ export default function AttendanceReportModule({
     }
   };
 
-  // First, fill in missing work days (Monday-Saturday) as absent
-  const logsWithAbsences = fillMissingWorkDays(attendanceLogs, changeRequests, leaveRequests, fromDate, toDate);
+  const restDayIndices = getRestDayIndices(userSchedule, departmentSchedule);
+
+  // First, fill in missing days (Monday-Sunday)
+  const logsWithAbsences = fillMissingWorkDays(attendanceLogs, changeRequests, leaveRequests, restDayIndices, fromDate, toDate);
 
   // Then apply the date filter on the filled list so even
   // auto-generated "Absent" days are included in the range
@@ -192,18 +191,28 @@ export default function AttendanceReportModule({
   // Absent/presence filter: show all, only absent, or only present entries
   const [filterAbsent, setFilterAbsent] = useState<"all" | "absent" | "present">("all");
 
+  const hasAttendance = (log: AttendanceLog) =>
+    Boolean(
+      log.time_in ||
+      log.time_out ||
+      log.lunch_start ||
+      log.lunch_end ||
+      log.break_start ||
+      log.break_end
+    );
+
   const displayedLogs =
     filterAbsent === "absent"
-      ? filteredLogs.filter((log) => !log.time_in && !log.time_out)
+      ? filteredLogs.filter((log) => !hasAttendance(log) && !log.is_rest_day)
       : filterAbsent === "present"
-      ? filteredLogs.filter((log) => Boolean(log.time_in) || Boolean(log.time_out))
+      ? filteredLogs.filter((log) => hasAttendance(log))
       : filteredLogs;
 
-  const presentCount = filteredLogs.filter((log) => Boolean(log.time_in) || Boolean(log.time_out)).length;
+  const presentCount = filteredLogs.filter((log) => hasAttendance(log)).length;
   const lateCount = filteredLogs.filter((log) => log.status?.toLowerCase() === "late").length;
-  const leaveCount = filteredLogs.filter((log) => !log.time_in && !log.time_out && log.is_on_leave).length;
-  const pendingLeaveCount = filteredLogs.filter((log) => !log.time_in && !log.time_out && log.is_pending_leave).length;
-  const absentCount = filteredLogs.filter((log) => !log.time_in && !log.time_out && !log.is_on_leave && !log.is_pending_leave).length;
+  const leaveCount = filteredLogs.filter((log) => !hasAttendance(log) && log.is_on_leave).length;
+  const pendingLeaveCount = filteredLogs.filter((log) => !hasAttendance(log) && log.is_pending_leave).length;
+  const absentCount = filteredLogs.filter((log) => !hasAttendance(log) && !log.is_on_leave && !log.is_pending_leave && !log.is_rest_day).length;
 
   const handleClearFilter = () => {
     setFromDate("");

@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { format, isValid } from "date-fns";
+import { format, isValid, addDays } from "date-fns";
+import { CalendarPlus } from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -61,6 +63,25 @@ function extractTime(isoString: string | null | undefined): string {
   }
 }
 
+function isTimeOutNextDay(
+  logDate: string | null | undefined,
+  timeOut: string | null | undefined
+): boolean {
+  if (!logDate || !timeOut || !timeOut.includes("T")) return false;
+  const logDatePart = logDate.split("T")[0];
+  const timeOutDatePart = timeOut.split("T")[0];
+  return timeOutDatePart > logDatePart;
+}
+
+function getNextDayLabel(logDate: string | null | undefined): string {
+  if (!logDate) return "";
+  const parts = logDate.split("T")[0].split("-");
+  if (parts.length !== 3) return "";
+  const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  if (!isValid(d)) return "";
+  return format(addDays(d, 1), "EEE, MMM dd, yyyy");
+}
+
 export function RequestChangeDialog({
   open,
   onOpenChange,
@@ -69,6 +90,7 @@ export function RequestChangeDialog({
   onSuccess,
 }: RequestChangeDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isNextDayTimeOut, setIsNextDayTimeOut] = useState(false);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -87,6 +109,7 @@ export function RequestChangeDialog({
   // Pre-fill form when the dialog opens or attendanceLog changes
   useEffect(() => {
     if (open && attendanceLog) {
+      setIsNextDayTimeOut(isTimeOutNextDay(attendanceLog.log_date, attendanceLog.time_out));
       form.reset({
         time_in: extractTime(attendanceLog.time_in),
         lunch_start: extractTime(attendanceLog.lunch_start),
@@ -114,7 +137,10 @@ export function RequestChangeDialog({
       if (data.lunch_end) formData.append("lunch_end", data.lunch_end);
       if (data.break_start) formData.append("break_start", data.break_start);
       if (data.break_end) formData.append("break_end", data.break_end);
-      if (data.time_out) formData.append("time_out", data.time_out);
+      if (data.time_out) {
+        formData.append("time_out", data.time_out);
+        formData.append("time_out_next_day", String(isNextDayTimeOut));
+      }
 
       // Append all selected files
       if (data.proof && data.proof.length > 0) {
@@ -151,11 +177,14 @@ export function RequestChangeDialog({
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
       form.reset();
+      setIsNextDayTimeOut(false);
     }
     onOpenChange(isOpen);
   };
 
   if (!attendanceLog) return null;
+
+  const nextDayLabel = getNextDayLabel(attendanceLog.log_date);
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -165,8 +194,13 @@ export function RequestChangeDialog({
           <DialogDescription>
             Request to modify attendance times for{" "}
             <span className="font-semibold text-foreground">
-              {format(new Date(attendanceLog.log_date), "MMM dd, yyyy")}
+              {format(new Date(attendanceLog.log_date), "EEEE, MMM dd, yyyy")}
             </span>
+            {attendanceLog.is_rest_day && (
+              <span className="ml-1.5 inline-flex items-center rounded-md bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:ring-indigo-800">
+                Rest Day
+              </span>
+            )}
             . Leave time fields blank if you do not wish to change them.
           </DialogDescription>
         </DialogHeader>
@@ -193,10 +227,32 @@ export function RequestChangeDialog({
                 name="time_out"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Time Out</FormLabel>
+                    <div className="flex items-center justify-between gap-2">
+                      <FormLabel>Time Out</FormLabel>
+                      <Button
+                        type="button"
+                        variant={isNextDayTimeOut ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setIsNextDayTimeOut((prev) => !prev)}
+                        className={cn(
+                          "h-6 px-2 text-[11px] font-medium rounded-md transition-colors",
+                          isNextDayTimeOut
+                            ? "bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-600"
+                            : "text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        <CalendarPlus className="h-3 w-3 mr-1" />
+                        Next Day (+1d)
+                      </Button>
+                    </div>
                     <FormControl>
                       <Input type="time" {...field} />
                     </FormControl>
+                    {isNextDayTimeOut && nextDayLabel && (
+                      <p className="text-[11px] text-indigo-600 dark:text-indigo-400">
+                        Time out falls on {nextDayLabel}
+                      </p>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
