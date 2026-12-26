@@ -87,56 +87,50 @@ function fillMissingWorkDays(
 
   const filledLogs: AttendanceLog[] = [...logs];
 
-  // Iterate through all dates in the range
+  // Iterate through all dates in the range (Monday through Sunday)
   const currentDate = new Date(minDate);
   while (currentDate <= maxDate) {
-    const dayOfWeek = currentDate.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+    const dateStr = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}-${String(currentDate.getDate()).padStart(2, "0")}`;
 
-    // Only process Monday (1) through Saturday (6), skip Sunday (0)
-    if (dayOfWeek >= 1 && dayOfWeek <= 6) {
-      const dateStr = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}-${String(currentDate.getDate()).padStart(2, "0")}`;
+    // If this date doesn't exist in logs, add an absent entry
+    if (!existingDates.has(dateStr)) {
+      const pendingReq = changeRequests.find((req: AttendanceChangeRequest) => {
+        const reqDateStr = new Date(req.log_date).toISOString().split('T')[0];
+        return reqDateStr === dateStr;
+      });
 
-      // If this date doesn't exist in logs, add an absent entry
-      if (!existingDates.has(dateStr)) {
+      // Check if there is an overlapping leave request
+      const leave = leaveRequests.find((l: LeaveRequest) => {
+        if (!l.leave_start || !l.leave_end) return false;
+        if (l.status !== 'approved' && l.status !== 'pending') return false;
         
-        const pendingReq = changeRequests.find((req: AttendanceChangeRequest) => {
-          const reqDateStr = new Date(req.log_date).toISOString().split('T')[0];
-          return reqDateStr === dateStr;
-        });
+        const startDateStr = l.leave_start.split('T')[0];
+        const endDateStr = l.leave_end.split('T')[0];
 
-        // Check if there is an overlapping leave request
-        const leave = leaveRequests.find((l: LeaveRequest) => {
-          if (!l.leave_start || !l.leave_end) return false;
-          if (l.status !== 'approved' && l.status !== 'pending') return false;
-          
-          const startDateStr = l.leave_start.split('T')[0];
-          const endDateStr = l.leave_end.split('T')[0];
+        return dateStr >= startDateStr && dateStr <= endDateStr;
+      });
 
-          return dateStr >= startDateStr && dateStr <= endDateStr;
-        });
-
-        filledLogs.push({
-          log_id: -1, // Temporary ID for absent entries
-          user_id: logs[0]?.user_id || 0,
-          log_date: dateStr,
-          time_in: null,
-          time_out: null,
-          lunch_start: null,
-          lunch_end: null,
-          break_start: null,
-          break_end: null,
-          status: null,
-          approval_status: null,
-          department_id: null,
-          image_time_in: null,
-          image_time_out: null,
-          has_pending_change_request: !!pendingReq,
-          pending_change_request: pendingReq || undefined,
-          is_on_leave: !!leave && leave.status === 'approved',
-          is_pending_leave: !!leave && leave.status === 'pending',
-          leave_details: leave || undefined,
-        });
-      }
+      filledLogs.push({
+        log_id: -1, // Temporary ID for absent entries
+        user_id: logs[0]?.user_id || 0,
+        log_date: dateStr,
+        time_in: null,
+        time_out: null,
+        lunch_start: null,
+        lunch_end: null,
+        break_start: null,
+        break_end: null,
+        status: null,
+        approval_status: null,
+        department_id: null,
+        image_time_in: null,
+        image_time_out: null,
+        has_pending_change_request: !!pendingReq,
+        pending_change_request: pendingReq || undefined,
+        is_on_leave: !!leave && leave.status === 'approved',
+        is_pending_leave: !!leave && leave.status === 'pending',
+        leave_details: leave || undefined,
+      });
     }
 
     // Move to next day
@@ -174,7 +168,7 @@ export default function AttendanceReportModule({
     }
   };
 
-  // First, fill in missing work days (Monday-Saturday) as absent
+  // First, fill in missing days (Monday-Sunday) as absent
   const logsWithAbsences = fillMissingWorkDays(attendanceLogs, changeRequests, leaveRequests, fromDate, toDate);
 
   // Then apply the date filter on the filled list so even
