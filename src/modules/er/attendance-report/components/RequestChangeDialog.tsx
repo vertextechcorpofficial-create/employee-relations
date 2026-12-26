@@ -165,8 +165,13 @@ export function RequestChangeDialog({
           <DialogDescription>
             Request to modify attendance times for{" "}
             <span className="font-semibold text-foreground">
-              {format(new Date(attendanceLog.log_date), "MMM dd, yyyy")}
+              {format(new Date(attendanceLog.log_date), "EEEE, MMM dd, yyyy")}
             </span>
+            {attendanceLog.is_rest_day && (
+              <span className="ml-1.5 inline-flex items-center rounded-md bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:ring-indigo-800">
+                Rest Day
+              </span>
+            )}
             . Leave time fields blank if you do not wish to change them.
           </DialogDescription>
         </DialogHeader>

@@ -191,18 +191,28 @@ export default function AttendanceReportModule({
   // Absent/presence filter: show all, only absent, or only present entries
   const [filterAbsent, setFilterAbsent] = useState<"all" | "absent" | "present">("all");
 
+  const hasAttendance = (log: AttendanceLog) =>
+    Boolean(
+      log.time_in ||
+      log.time_out ||
+      log.lunch_start ||
+      log.lunch_end ||
+      log.break_start ||
+      log.break_end
+    );
+
   const displayedLogs =
     filterAbsent === "absent"
-      ? filteredLogs.filter((log) => !log.time_in && !log.time_out && !log.is_rest_day)
+      ? filteredLogs.filter((log) => !hasAttendance(log) && !log.is_rest_day)
       : filterAbsent === "present"
-      ? filteredLogs.filter((log) => Boolean(log.time_in) || Boolean(log.time_out))
+      ? filteredLogs.filter((log) => hasAttendance(log))
       : filteredLogs;
 
-  const presentCount = filteredLogs.filter((log) => Boolean(log.time_in) || Boolean(log.time_out)).length;
+  const presentCount = filteredLogs.filter((log) => hasAttendance(log)).length;
   const lateCount = filteredLogs.filter((log) => log.status?.toLowerCase() === "late").length;
-  const leaveCount = filteredLogs.filter((log) => !log.time_in && !log.time_out && log.is_on_leave).length;
-  const pendingLeaveCount = filteredLogs.filter((log) => !log.time_in && !log.time_out && log.is_pending_leave).length;
-  const absentCount = filteredLogs.filter((log) => !log.time_in && !log.time_out && !log.is_on_leave && !log.is_pending_leave && !log.is_rest_day).length;
+  const leaveCount = filteredLogs.filter((log) => !hasAttendance(log) && log.is_on_leave).length;
+  const pendingLeaveCount = filteredLogs.filter((log) => !hasAttendance(log) && log.is_pending_leave).length;
+  const absentCount = filteredLogs.filter((log) => !hasAttendance(log) && !log.is_on_leave && !log.is_pending_leave && !log.is_rest_day).length;
 
   const handleClearFilter = () => {
     setFromDate("");

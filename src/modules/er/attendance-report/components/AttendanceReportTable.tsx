@@ -192,7 +192,15 @@ export function AttendanceReportTable({ data, userId, onRefresh }: AttendanceRep
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => {
-                const isAbsent = !row.original.time_in;
+                const hasAttendance = Boolean(
+                  row.original.time_in ||
+                  row.original.time_out ||
+                  row.original.lunch_start ||
+                  row.original.lunch_end ||
+                  row.original.break_start ||
+                  row.original.break_end
+                );
+                const isAbsent = !hasAttendance;
                 const isLeave = row.original.is_on_leave;
                 const isPendingLeave = row.original.is_pending_leave;
                 const isRestDay = row.original.is_rest_day;
@@ -211,7 +219,9 @@ export function AttendanceReportTable({ data, userId, onRefresh }: AttendanceRep
                               ? "bg-indigo-50/40 hover:bg-indigo-100/40 dark:bg-indigo-950/10 dark:hover:bg-indigo-950/20"
                               : isAbsent 
                                 ? "bg-rose-50/50 hover:bg-rose-100/50 dark:bg-rose-950/10 dark:hover:bg-rose-950/20" 
-                                : "hover:bg-muted/30"
+                                : isRestDay
+                                  ? "bg-indigo-50/20 hover:bg-indigo-100/30 dark:bg-indigo-950/10 dark:hover:bg-indigo-950/20"
+                                  : "hover:bg-muted/30"
                       )}
                     >
                     {isAbsent ? (
