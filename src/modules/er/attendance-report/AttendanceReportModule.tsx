@@ -276,10 +276,10 @@ export default function AttendanceReportModule({
 
       {/* Metrics & Info */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <Card className="border-border/50 shadow-sm bg-card hover:shadow-md transition-shadow">
-          <CardContent className="p-5 flex items-center gap-4">
-            <div className="h-12 w-12 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+        <Card className="py-0 gap-0 border-border/50 shadow-sm bg-card hover:shadow-md transition-shadow">
+          <CardContent className="p-4 flex items-center gap-4">
+            <div className="h-11 w-11 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="h-5 w-5 text-emerald-600" />
             </div>
             <div>
               <p className="text-sm font-medium text-muted-foreground">Present</p>
@@ -288,10 +288,10 @@ export default function AttendanceReportModule({
           </CardContent>
         </Card>
 
-        <Card className="border-border/50 shadow-sm bg-card hover:shadow-md transition-shadow">
-          <CardContent className="p-5 flex items-center gap-4">
-            <div className="h-12 w-12 rounded-full bg-orange-500/10 flex items-center justify-center shrink-0">
-              <Clock className="h-6 w-6 text-orange-600" />
+        <Card className="py-0 gap-0 border-border/50 shadow-sm bg-card hover:shadow-md transition-shadow">
+          <CardContent className="p-4 flex items-center gap-4">
+            <div className="h-11 w-11 rounded-full bg-orange-500/10 flex items-center justify-center shrink-0">
+              <Clock className="h-5 w-5 text-orange-600" />
             </div>
             <div>
               <p className="text-sm font-medium text-muted-foreground">Late</p>
@@ -300,10 +300,10 @@ export default function AttendanceReportModule({
           </CardContent>
         </Card>
         
-        <Card className="border-border/50 shadow-sm bg-card hover:shadow-md transition-shadow">
-          <CardContent className="p-5 flex items-center gap-4">
-            <div className="h-12 w-12 rounded-full bg-rose-500/10 flex items-center justify-center shrink-0">
-              <XCircle className="h-6 w-6 text-rose-600" />
+        <Card className="py-0 gap-0 border-border/50 shadow-sm bg-card hover:shadow-md transition-shadow">
+          <CardContent className="p-4 flex items-center gap-4">
+            <div className="h-11 w-11 rounded-full bg-rose-500/10 flex items-center justify-center shrink-0">
+              <XCircle className="h-5 w-5 text-rose-600" />
             </div>
             <div>
               <p className="text-sm font-medium text-muted-foreground">Absent</p>
@@ -312,10 +312,10 @@ export default function AttendanceReportModule({
           </CardContent>
         </Card>
 
-        <Card className="border-border/50 shadow-sm bg-card hover:shadow-md transition-shadow">
-          <CardContent className="p-5 flex items-center gap-4">
-            <div className="h-12 w-12 rounded-full bg-sky-500/10 flex items-center justify-center shrink-0">
-              <Palmtree className="h-6 w-6 text-sky-600" />
+        <Card className="py-0 gap-0 border-border/50 shadow-sm bg-card hover:shadow-md transition-shadow">
+          <CardContent className="p-4 flex items-center gap-4">
+            <div className="h-11 w-11 rounded-full bg-sky-500/10 flex items-center justify-center shrink-0">
+              <Palmtree className="h-5 w-5 text-sky-600" />
             </div>
             <div>
               <p className="text-sm font-medium text-muted-foreground">On Leave</p>
@@ -324,10 +324,10 @@ export default function AttendanceReportModule({
           </CardContent>
         </Card>
 
-        <Card className="border-border/50 shadow-sm bg-card hover:shadow-md transition-shadow">
-          <CardContent className="p-5 flex items-center gap-4">
-            <div className="h-12 w-12 rounded-full bg-amber-500/10 flex items-center justify-center shrink-0">
-              <Clock className="h-6 w-6 text-amber-600" />
+        <Card className="py-0 gap-0 border-border/50 shadow-sm bg-card hover:shadow-md transition-shadow">
+          <CardContent className="p-4 flex items-center gap-4">
+            <div className="h-11 w-11 rounded-full bg-amber-500/10 flex items-center justify-center shrink-0">
+              <Clock className="h-5 w-5 text-amber-600" />
             </div>
             <div>
               <p className="text-sm font-medium text-muted-foreground">Pending Leave</p>
@@ -338,8 +338,8 @@ export default function AttendanceReportModule({
       </div>
 
       {/* Attendance Table Card */}
-      <Card className="border-border/50 shadow-sm bg-card overflow-hidden">
-        <CardHeader className="border-b bg-muted/10 px-6 py-5">
+      <Card className="py-0 gap-0 border-border/50 shadow-sm bg-card overflow-hidden">
+        <CardHeader className="border-b bg-muted/10 px-5 py-4 [.border-b]:pb-4">
           <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
             <div>
               <CardTitle className="text-lg flex items-center gap-2">
@@ -478,13 +478,13 @@ export default function AttendanceReportModule({
               <p className="text-xs text-muted-foreground mt-1 max-w-[250px]">Your attendance logs will appear here once they are recorded.</p>
             </div>
           ) : (
-            <div className="bg-slate-50/30 dark:bg-slate-900/10 p-6">
+            <div className="bg-slate-50/30 dark:bg-slate-900/10 p-4 sm:p-5">
               <div className="rounded-xl border border-border/50 bg-background shadow-sm overflow-hidden min-h-[400px]">
                 <AttendanceReportTable data={paginatedLogs} userId={initialUserId} onRefresh={handleRefresh} />
               </div>
 
               {/* Pagination Controls */}
-              <div className="flex items-center justify-between mt-6 px-1">
+              <div className="flex items-center justify-between mt-4 px-1">
                 <div className="text-sm text-muted-foreground font-medium">
                   Page <span className="text-foreground">{currentPage}</span> of <span className="text-foreground">{totalPages}</span> • Showing <span className="text-foreground">{endIndex}</span> of <span className="text-foreground">{displayedLogs.length}</span> records
                 </div>
