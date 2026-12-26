@@ -1,28 +1,30 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import { decodeJwtPayload } from "@/lib/auth-utils";
-import { 
-  fetchTravelRequestById, 
-  fetchTravelRequestBudgets, 
-  updateTravelRequestStatus, 
-  deleteTravelRequest 
+import { isOwnRecord, signedInUserId } from "@/lib/er-signed-in-user";
+import {
+  fetchTravelRequestById,
+  fetchTravelRequestBudgets,
+  updateTravelRequestStatus,
+  deleteTravelRequest
 } from "@/modules/er/travel-request/services/travel-request.service";
 
-const COOKIE_NAME = "vos_access_token";
+// This staff page works only on the signed-in person's own travel requests: any other id answers "not found".
+// Approving and rejecting are done on HR's travel request approval page.
+const notFound = () => NextResponse.json({ message: "Travel request not found" }, { status: 404 });
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(COOKIE_NAME)?.value;
-    if (!token) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    const userId = await signedInUserId();
+    if (!userId) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
 
     const p = await params;
     const id = Number(p.id);
     if (!id) return NextResponse.json({ message: "Invalid ID" }, { status: 400 });
 
+    if (!(await isOwnRecord("travel_request", id, "user_id", userId))) return notFound();
+
     const travelRequest = await fetchTravelRequestById(id);
-    
+
     // Also fetch budgets if needed
     let budgets: any[] = [];
     if (travelRequest.requires_budget) {
@@ -37,21 +39,25 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(COOKIE_NAME)?.value;
-    if (!token) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-
-    const payload = decodeJwtPayload(token);
-    const userId = payload?.sub ? Number(payload.sub) : null;
-    if (!userId) return NextResponse.json({ message: "Invalid token" }, { status: 401 });
+    const userId = await signedInUserId();
+    if (!userId) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
 
     const p = await params;
     const id = Number(p.id);
     if (!id) return NextResponse.json({ message: "Invalid ID" }, { status: 400 });
 
+    if (!(await isOwnRecord("travel_request", id, "user_id", userId))) return notFound();
+
     const body = await request.json();
     if (!body.status) {
       return NextResponse.json({ message: "Status is required" }, { status: 400 });
+    }
+    // Staff may only cancel their own request.
+    if (body.status !== "cancelled") {
+      return NextResponse.json(
+        { message: "You can only cancel your own travel request; approving is done on HR's travel request approval page" },
+        { status: 400 }
+      );
     }
 
     const updated = await updateTravelRequestStatus(
@@ -68,13 +74,14 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(COOKIE_NAME)?.value;
-    if (!token) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    const userId = await signedInUserId();
+    if (!userId) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
 
     const p = await params;
     const id = Number(p.id);
     if (!id) return NextResponse.json({ message: "Invalid ID" }, { status: 400 });
+
+    if (!(await isOwnRecord("travel_request", id, "user_id", userId))) return notFound();
 
     await deleteTravelRequest(id);
     return NextResponse.json({ message: "Deleted successfully" }, { status: 200 });

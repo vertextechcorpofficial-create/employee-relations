@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { taskService } from "../../../../modules/er/tasks/services/taskService";
 import { CreateTaskSchema } from "../../../../modules/er/tasks/type";
+import { signedInUserId } from "@/lib/er-signed-in-user";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get("userId");
-
+    // Always the signed-in person's tasks (created by them or given to them); a userId in the address is ignored.
+    const userId = await signedInUserId();
     if (!userId) {
-      return NextResponse.json({ message: "userId parameter is required" }, { status: 400 });
+      return NextResponse.json({ message: "Not signed in" }, { status: 401 });
     }
 
     const tasks = await taskService.fetchAll(userId);
@@ -24,8 +24,13 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const userId = await signedInUserId();
+    if (!userId) {
+      return NextResponse.json({ message: "Not signed in" }, { status: 401 });
+    }
     const body = await request.json();
-    const validatedData = CreateTaskSchema.parse(body);
+    // The signed-in person is always the task's creator; assignees may be anyone.
+    const validatedData = CreateTaskSchema.parse({ ...body, user_id: userId });
 
     const newTask = await taskService.create(validatedData);
     return NextResponse.json(newTask, { status: 201 });

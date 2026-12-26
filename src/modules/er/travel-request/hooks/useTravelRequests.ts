@@ -8,7 +8,6 @@ import { TravelRequest, TravelRequestFormInput } from "../types/schema";
 
 export function useTravelRequests() {
   const [data, setData] = useState<TravelRequest[]>([]);
-  const [approvalsData, setApprovalsData] = useState<TravelRequest[]>([]);
   const [coas, setCoas] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -17,9 +16,9 @@ export function useTravelRequests() {
     setIsLoading(true);
     setError(null);
     try {
-      const [reqRes, approvalsRes, coaRes] = await Promise.all([
+      // Only the person's own requests: approving is done on HR's travel request approval page.
+      const [reqRes, coaRes] = await Promise.all([
         fetch("/api/er/travel-request"),
-        fetch("/api/er/travel-request?scope=approvals"),
         fetch("/api/er/travel-request/coa"),
       ]);
 
@@ -29,11 +28,6 @@ export function useTravelRequests() {
       }
       const json = await reqRes.json();
       setData(json.data || []);
-
-      if (approvalsRes.ok) {
-        const approvalsJson = await approvalsRes.json();
-        setApprovalsData(approvalsJson.data || []);
-      }
 
       if (coaRes.ok) {
         const coaJson = await coaRes.json();
@@ -136,7 +130,6 @@ export function useTravelRequests() {
 
   return {
     data,
-    approvalsData,
     coas,
     isLoading,
     error,

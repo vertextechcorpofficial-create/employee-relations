@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { signedInUserId } from "@/lib/er-signed-in-user";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -27,6 +28,20 @@ export async function DELETE(
         { message: "Missing request ID" },
         { status: 400 }
       );
+    }
+
+    // Only the signed-in person's own request may be cancelled; any other id answers "not found".
+    const userId = await signedInUserId();
+    if (!userId) {
+      return NextResponse.json({ message: "Not signed in" }, { status: 401 });
+    }
+    const ownerResponse = await fetch(
+      `${API_BASE_URL}/items/attendance_change_request/${encodeURIComponent(id)}?fields=id,user_id`,
+      { headers: getAuthHeader(), cache: "no-store" }
+    );
+    const owner = ownerResponse.ok ? (await ownerResponse.json())?.data : null;
+    if (!owner || Number(owner.user_id) !== userId) {
+      return NextResponse.json({ message: "Request not found" }, { status: 404 });
     }
 
     // Delete the record from Directus

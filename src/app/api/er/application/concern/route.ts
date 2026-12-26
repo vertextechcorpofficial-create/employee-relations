@@ -37,8 +37,10 @@ export async function GET() {
   }
 
   try {
+    // Only the signed-in person's own concerns; a sign-in without a usable id lists nothing (never everyone's).
     const userId = extractUserId(token);
-    const concerns = await ConcernService.fetchAll(userId ?? undefined);
+    if (!userId) return NextResponse.json({ ok: true, data: [] });
+    const concerns = await ConcernService.fetchAll(userId);
 
     return NextResponse.json({ ok: true, data: concerns });
   } catch (error: unknown) {

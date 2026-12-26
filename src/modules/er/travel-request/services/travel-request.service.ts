@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
  
-import { TravelRequest, TravelRequestBudget } from "../types/schema";
+import type { TravelRequest, TravelRequestBudget } from "../types/schema";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 const STATIC_TOKEN = process.env.DIRECTUS_STATIC_TOKEN;

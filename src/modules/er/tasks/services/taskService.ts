@@ -1,4 +1,4 @@
-import { Task, CreateTask, UpdateTask, RecurringRule, CreateRecurringRule } from "../type";
+import type { Task, CreateTask, UpdateTask, RecurringRule, CreateRecurringRule } from "../type";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -29,7 +29,10 @@ async function directusFetch(path: string, options: RequestInit = {}) {
     throw new Error(`Directus API error: ${response.status} - ${error}`);
   }
 
-  return response.json();
+  // A delete answers 204 with no body: reading JSON from it would fail after the row was already deleted.
+  if (response.status === 204) return null;
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
 }
 
 export const taskService = {
@@ -121,6 +124,18 @@ export const taskService = {
     await directusFetch(`/items/employee_task/${id}`, {
       method: 'DELETE',
     });
+  },
+
+  /** Whether the user created the task or is one of its assignees (the same tasks fetchAll lists for them). */
+  isCreatorOrAssignee: async (id: string | number, userId: number): Promise<boolean> => {
+    const taskId = encodeURIComponent(String(id));
+    const task = (await directusFetch(`/items/employee_task/${taskId}?fields=id,user_id`).catch(() => null))?.data;
+    if (!task) return false;
+    if (Number(task.user_id) === userId) return true;
+    const assigned = await directusFetch(
+      `/items/employee_task_assignee?filter[task_id][_eq]=${taskId}&filter[user_id][_eq]=${userId}&fields=id&limit=1`
+    ).catch(() => null);
+    return (assigned?.data?.length ?? 0) > 0;
   },
 };
 

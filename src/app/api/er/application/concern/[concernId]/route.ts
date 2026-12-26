@@ -1,26 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { ConcernService } from "@/modules/er/application/concern/services/concernService";
-import { UpdateConcernSchema } from "@/modules/er/application/concern/type";
+import { OwnConcernUpdateSchema } from "@/modules/er/application/concern/type";
+import { isOwnRecord, signedInUserId } from "@/lib/er-signed-in-user";
 import { ZodError } from "zod";
-
-const COOKIE_NAME = "vos_access_token";
 
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ concernId: string }> }
 ) {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(COOKIE_NAME)?.value;
+  const userId = await signedInUserId();
   const { concernId } = await params;
 
-  if (!token) {
+  if (!userId) {
     return NextResponse.json({ ok: false, message: "Unauthorized" }, { status: 401 });
+  }
+
+  // Only the signed-in person's own concern; any other id answers "not found".
+  if (!(await isOwnRecord("employee_concerns", concernId, "user_id", userId))) {
+    return NextResponse.json({ ok: false, message: "Concern not found" }, { status: 404 });
   }
 
   try {
     const body = await req.json();
-    const validatedData = UpdateConcernSchema.parse(body);
+    // Staff change the text of their concern only; its status and owner are not theirs to set.
+    const validatedData = OwnConcernUpdateSchema.parse(body);
 
     const updatedConcern = await ConcernService.update(parseInt(concernId), validatedData);
     return NextResponse.json({ ok: true, data: updatedConcern });

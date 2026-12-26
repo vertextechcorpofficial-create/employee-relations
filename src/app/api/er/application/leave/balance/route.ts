@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { LeaveService } from "@/modules/er/application/leave/services/leaveService";
+import { signedInUserId } from "@/lib/er-signed-in-user";
 
 const COOKIE_NAME = "vos_access_token";
 
@@ -14,20 +15,10 @@ export async function GET(req: NextRequest) {
 
   try {
     const { searchParams } = new URL(req.url);
-    const userIdParam = searchParams.get("userId");
     const excludeLeaveIdParam = searchParams.get("excludeLeaveId");
 
-    let userId: number | null = null;
-    if (userIdParam) {
-      userId = parseInt(userIdParam);
-    } else {
-      const payloadBuffer = Buffer.from(token.split(".")[1], "base64");
-      const payload = JSON.parse(payloadBuffer.toString("utf8"));
-      const decodedUserId = payload?.sub || payload?.user_id || payload?.userId || payload?.id;
-      if (decodedUserId) {
-        userId = parseInt(String(decodedUserId));
-      }
-    }
+    // Always the signed-in person's own balance; a userId in the address is ignored.
+    const userId = await signedInUserId();
 
     if (!userId || isNaN(userId)) {
       return NextResponse.json({ ok: false, message: "Invalid or missing User ID" }, { status: 400 });

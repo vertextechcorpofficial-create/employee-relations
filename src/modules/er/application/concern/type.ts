@@ -59,6 +59,13 @@ export const UpdateConcernSchema = ConcernSchema.omit({
 
 export type UpdateConcernInput = z.infer<typeof UpdateConcernSchema>;
 
+/** What staff may change on their own concern: its subject, text and whether it is anonymous. HR sets the status. */
+export const OwnConcernUpdateSchema = z.object({
+  subject_of_concern: z.string().min(1, "Subject is required").optional(),
+  concern: z.string().min(1, "Concern description is required").optional(),
+  is_anonymous: z.boolean().optional(),
+});
+
 export const ConcernAttachmentSchema = z.object({
   id: z.number().optional(),
   concern_id: z.number(),

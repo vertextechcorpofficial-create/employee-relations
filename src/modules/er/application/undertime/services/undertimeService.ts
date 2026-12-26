@@ -1,4 +1,4 @@
-import { CreateUndertimeInput, UndertimeRequest, UpdateUndertimeInput } from "../types";
+import type { CreateUndertimeInput, UndertimeRequest, UpdateUndertimeInput } from "../types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 

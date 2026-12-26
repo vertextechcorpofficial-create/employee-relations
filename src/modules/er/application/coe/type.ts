@@ -44,3 +44,10 @@ export const UpdateCOESchema = COERequestSchema.omit({
 }).partial();
 
 export type UpdateCOEInput = z.infer<typeof UpdateCOESchema>;
+
+/** What staff may change on their own COE request: its purpose and remarks, or cancel it. HR sets the rest. */
+export const OwnCOEUpdateSchema = z.object({
+  purpose: z.string().min(1, "Purpose is required").optional(),
+  remarks: z.string().nullable().optional(),
+  status: z.literal("CANCELLED").optional(),
+});

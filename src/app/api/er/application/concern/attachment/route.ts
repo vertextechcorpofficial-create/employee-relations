@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { ConcernService } from "@/modules/er/application/concern/services/concernService";
+import { isOwnRecord, signedInUserId } from "@/lib/er-signed-in-user";
 import { z } from "zod";
 
-const COOKIE_NAME = "vos_access_token";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 const CreateAttachmentSchema = z.object({
@@ -13,39 +12,23 @@ const CreateAttachmentSchema = z.object({
   file_type: z.string().nullable().optional(),
 });
 
-function decodeJwtPayload(token: string): Record<string, unknown> | null {
-  try {
-    const parts = token.split(".");
-    if (parts.length < 2) return null;
-    const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
-    const json = Buffer.from(padded, "base64").toString("utf8");
-    return JSON.parse(json);
-  } catch {
-    return null;
-  }
-}
-
-function extractUserId(token: string): number | null {
-  const payload = decodeJwtPayload(token);
-  if (!payload) return null;
-  const raw = payload.sub ?? payload.user_id ?? payload.userId ?? payload.id;
-  if (typeof raw === "number") return raw;
-  if (typeof raw === "string" && !isNaN(parseInt(raw))) return parseInt(raw);
-  return null;
-}
+/** Only the signed-in person's own concern has files they may list or add; any other concern answers "not found". */
+const concernNotFound = () => NextResponse.json({ ok: false, message: "Concern not found" }, { status: 404 });
 
 export async function GET(req: NextRequest) {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(COOKIE_NAME)?.value;
+  const userId = await signedInUserId();
 
-  if (!token) {
+  if (!userId) {
     return NextResponse.json({ ok: false, message: "Unauthorized" }, { status: 401 });
   }
 
   const concernId = req.nextUrl.searchParams.get("concern_id");
   if (!concernId) {
     return NextResponse.json({ ok: false, message: "Missing concern_id parameter" }, { status: 400 });
+  }
+
+  if (!(await isOwnRecord("employee_concerns", concernId, "user_id", userId))) {
+    return concernNotFound();
   }
 
   try {
@@ -61,21 +44,19 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(COOKIE_NAME)?.value;
+  const userId = await signedInUserId();
 
-  if (!token) {
-    return NextResponse.json({ ok: false, message: "Unauthorized" }, { status: 401 });
-  }
-
-  const userId = extractUserId(token);
   if (!userId) {
-    return NextResponse.json({ ok: false, message: "Unable to resolve user id from token" }, { status: 401 });
+    return NextResponse.json({ ok: false, message: "Unauthorized" }, { status: 401 });
   }
 
   try {
     const body = await req.json();
     const validated = CreateAttachmentSchema.parse(body);
+
+    if (!(await isOwnRecord("employee_concerns", validated.concern_id, "user_id", userId))) {
+      return concernNotFound();
+    }
 
     const staticToken = process.env.DIRECTUS_STATIC_TOKEN;
     const res = await fetch(`${API_BASE_URL}/items/employee_concern_attachments`, {
