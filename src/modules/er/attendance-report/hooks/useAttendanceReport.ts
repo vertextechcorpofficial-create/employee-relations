@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { AttendanceLog, User, AttendanceChangeRequest, LeaveRequest, UndertimeRequest } from "../type";
+import { AttendanceLog, User, AttendanceChangeRequest, LeaveRequest, UndertimeRequest, UserSchedule, DepartmentSchedule } from "../type";
 import { toast } from "sonner";
+import { getRestDayIndices, isDateRestDay } from "../utils/restDay";
 
 interface UseAttendanceReportReturn {
   user: User | null;
@@ -10,6 +11,8 @@ interface UseAttendanceReportReturn {
   changeRequests: AttendanceChangeRequest[];
   leaveRequests: LeaveRequest[];
   undertimeRequests: UndertimeRequest[];
+  userSchedule: UserSchedule | null;
+  departmentSchedule: DepartmentSchedule | null;
   isLoading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
@@ -21,6 +24,8 @@ export function useAttendanceReport(userId?: number): UseAttendanceReportReturn 
   const [changeRequests, setChangeRequests] = useState<AttendanceChangeRequest[]>([]);
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([]);
   const [undertimeRequests, setUndertimeRequests] = useState<UndertimeRequest[]>([]);
+  const [userSchedule, setUserSchedule] = useState<UserSchedule | null>(null);
+  const [departmentSchedule, setDepartmentSchedule] = useState<DepartmentSchedule | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,6 +57,13 @@ export function useAttendanceReport(userId?: number): UseAttendanceReportReturn 
 
       const fetchedUndertimes = data.undertimeRequests || [];
       setUndertimeRequests(fetchedUndertimes);
+
+      const fetchedUserSchedule: UserSchedule | null = data.userSchedule || null;
+      const fetchedDepartmentSchedule: DepartmentSchedule | null = data.departmentSchedule || null;
+      setUserSchedule(fetchedUserSchedule);
+      setDepartmentSchedule(fetchedDepartmentSchedule);
+
+      const restDayIndices = getRestDayIndices(fetchedUserSchedule, fetchedDepartmentSchedule);
 
       // Merge pending request indicator, leave status, and undertime status into logs
       const mergedLogs = (data.attendanceLogs || []).map((log: AttendanceLog) => {
@@ -92,6 +104,7 @@ export function useAttendanceReport(userId?: number): UseAttendanceReportReturn 
           leave_details: leave || undefined,
           is_undertime: !!undertime,
           undertime_details: undertime || undefined,
+          is_rest_day: isDateRestDay(log.log_date, restDayIndices),
         };
       });
 
@@ -115,6 +128,8 @@ export function useAttendanceReport(userId?: number): UseAttendanceReportReturn 
     changeRequests,
     leaveRequests,
     undertimeRequests,
+    userSchedule,
+    departmentSchedule,
     isLoading,
     error,
     refresh: fetchData,

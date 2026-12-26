@@ -29,6 +29,7 @@ import {
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { AttendanceLog, AttendanceChangeRequest, LeaveRequest } from "./type";
+import { getRestDayIndices, isDateRestDay } from "./utils/restDay";
 import { cn } from "@/lib/utils";
 
 interface AttendanceReportModuleProps {
@@ -41,6 +42,7 @@ function fillMissingWorkDays(
   logs: AttendanceLog[], 
   changeRequests: AttendanceChangeRequest[] = [],
   leaveRequests: LeaveRequest[] = [],
+  restDayIndices: Set<number> = new Set([0]),
   fromDateStr?: string,
   toDateStr?: string
 ): AttendanceLog[] {
@@ -130,6 +132,7 @@ function fillMissingWorkDays(
         is_on_leave: !!leave && leave.status === 'approved',
         is_pending_leave: !!leave && leave.status === 'pending',
         leave_details: leave || undefined,
+        is_rest_day: isDateRestDay(dateStr, restDayIndices),
       });
     }
 
@@ -153,7 +156,7 @@ export default function AttendanceReportModule({
   const [openFromPopover, setOpenFromPopover] = useState(false);
   const [openToPopover, setOpenToPopover] = useState(false);
 
-  const { user, attendanceLogs, changeRequests, leaveRequests, isLoading, error, refresh } =
+  const { user, attendanceLogs, changeRequests, leaveRequests, userSchedule, departmentSchedule, isLoading, error, refresh } =
     useAttendanceReport(initialUserId);
 
   const handleRefresh = async () => {
@@ -168,8 +171,10 @@ export default function AttendanceReportModule({
     }
   };
 
-  // First, fill in missing days (Monday-Sunday) as absent
-  const logsWithAbsences = fillMissingWorkDays(attendanceLogs, changeRequests, leaveRequests, fromDate, toDate);
+  const restDayIndices = getRestDayIndices(userSchedule, departmentSchedule);
+
+  // First, fill in missing days (Monday-Sunday)
+  const logsWithAbsences = fillMissingWorkDays(attendanceLogs, changeRequests, leaveRequests, restDayIndices, fromDate, toDate);
 
   // Then apply the date filter on the filled list so even
   // auto-generated "Absent" days are included in the range
@@ -188,7 +193,7 @@ export default function AttendanceReportModule({
 
   const displayedLogs =
     filterAbsent === "absent"
-      ? filteredLogs.filter((log) => !log.time_in && !log.time_out)
+      ? filteredLogs.filter((log) => !log.time_in && !log.time_out && !log.is_rest_day)
       : filterAbsent === "present"
       ? filteredLogs.filter((log) => Boolean(log.time_in) || Boolean(log.time_out))
       : filteredLogs;
@@ -197,7 +202,7 @@ export default function AttendanceReportModule({
   const lateCount = filteredLogs.filter((log) => log.status?.toLowerCase() === "late").length;
   const leaveCount = filteredLogs.filter((log) => !log.time_in && !log.time_out && log.is_on_leave).length;
   const pendingLeaveCount = filteredLogs.filter((log) => !log.time_in && !log.time_out && log.is_pending_leave).length;
-  const absentCount = filteredLogs.filter((log) => !log.time_in && !log.time_out && !log.is_on_leave && !log.is_pending_leave).length;
+  const absentCount = filteredLogs.filter((log) => !log.time_in && !log.time_out && !log.is_on_leave && !log.is_pending_leave && !log.is_rest_day).length;
 
   const handleClearFilter = () => {
     setFromDate("");
