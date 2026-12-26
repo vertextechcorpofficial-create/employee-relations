@@ -51,11 +51,18 @@ export function AttendanceReportTable({ data, userId, onRefresh }: AttendanceRep
       accessorKey: "log_date",
       header: "Date",
       cell: ({ row }) => {
-        const dateStr = formatDateTime(row.getValue("log_date") as string, "MMM dd, yyyy");
+        const logDate = row.getValue("log_date") as string;
+        const dateStr = formatDateTime(logDate, "MMM dd, yyyy");
+        const dayStr = formatDateTime(logDate, "EEEE");
         const hasPending = row.original.has_pending_change_request;
         return (
           <div className="flex items-center gap-2">
-            <span className="font-medium">{dateStr}</span>
+            <div className="flex flex-col">
+              <span className="font-medium leading-tight">{dateStr}</span>
+              {dayStr !== "-" && (
+                <span className="text-xs text-muted-foreground">{dayStr}</span>
+              )}
+            </div>
             {hasPending && (
               <Badge variant="outline" className="text-[10px] h-5 px-1.5 bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800">
                 Change Pending
