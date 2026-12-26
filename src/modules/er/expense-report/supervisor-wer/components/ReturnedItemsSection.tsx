@@ -1,4 +1,5 @@
 "use client";
+import { fileLink } from "@/lib/file-link";
 
 import { useState } from "react";
 import type { ExpenseDraft } from "../types/supervisor-wer.schema";
@@ -7,11 +8,10 @@ import { Button } from "@/components/ui/button";
 import { AlertCircle, Image as ImageIcon, RefreshCcw } from "lucide-react";
 import { ImagePreviewModal } from "./ImagePreviewModal";
 
-const DIRECTUS_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") ?? "";
 
 function toAssetUrl(raw: string): string {
   const uuid = raw.replace(/^\/assets\//, "");
-  return `${DIRECTUS_URL}/assets/${uuid}`;
+  return fileLink(uuid);
 }
 
 interface ReturnedItemsSectionProps {

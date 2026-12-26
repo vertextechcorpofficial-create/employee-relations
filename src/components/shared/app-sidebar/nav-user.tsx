@@ -12,6 +12,7 @@ import {
     ShieldCheck,
     Moon,
     Sun,
+    Trophy,
 } from "lucide-react"
 import { useTheme } from "next-themes"
 
@@ -30,6 +31,7 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from "@/components/ui/sidebar"
+import { ChangePasswordModal } from "@/modules/shared/change-password/components/ChangePasswordModal"
 
 type NavUserProps = {
     user: {
@@ -38,7 +40,7 @@ type NavUserProps = {
         avatar?: string
     }
     /**
-     * Optional subsystem slug (e.g., "hrm", "scm"). 
+     * Optional subsystem slug (e.g., "hrm", "scm").
      * If not provided, it will be automatically detected from the URL.
      */
     subsystemSlug?: string
@@ -50,6 +52,7 @@ export function NavUser({ user, onLogout, subsystemSlug }: NavUserProps) {
     const router = useRouter()
     const pathname = usePathname()
     const [loggingOut, setLoggingOut] = React.useState(false)
+    const [isPasswordModalOpen, setIsPasswordModalOpen] = React.useState(false)
 
     const currentSlug = subsystemSlug || pathname.split("/")[1] || "hrm"
 
@@ -80,6 +83,13 @@ export function NavUser({ user, onLogout, subsystemSlug }: NavUserProps) {
         setLoggingOut(true)
 
         try {
+            try {
+                localStorage.removeItem("dealerover_salesman_ranking");
+                sessionStorage.removeItem("just_logged_in");
+            } catch {
+                // Ignore storage error
+            }
+
             // If a parent provided a handler, use it.
             if (onLogout) {
                 await Promise.resolve(onLogout())
@@ -151,11 +161,15 @@ export function NavUser({ user, onLogout, subsystemSlug }: NavUserProps) {
                                 </Link>
                             </DropdownMenuItem>
 
-                            <DropdownMenuItem asChild>
-                                <Link href={`/${currentSlug}/change-password`} className="cursor-pointer">
-                                    <KeyRound className="mr-2 size-4" />
-                                    Change Password
-                                </Link>
+                            <DropdownMenuItem
+                                className="cursor-pointer"
+                                onSelect={(e) => {
+                                    e.preventDefault()
+                                    setIsPasswordModalOpen(true)
+                                }}
+                            >
+                                <KeyRound className="mr-2 size-4" />
+                                Change Password
                             </DropdownMenuItem>
 
                             <DropdownMenuItem asChild>
@@ -165,7 +179,18 @@ export function NavUser({ user, onLogout, subsystemSlug }: NavUserProps) {
                                 </Link>
                             </DropdownMenuItem>
 
-                            <DropdownMenuItem asChild>
+                                                        <DropdownMenuItem
+                                className="cursor-pointer"
+                                onSelect={(e) => {
+                                    e.preventDefault()
+                                    window.dispatchEvent(new CustomEvent("open-dealerover-salesman-rankings"))
+                                }}
+                            >
+                                <Trophy className="mr-2 size-4 text-amber-500" />
+                                Salesman Rankings
+                            </DropdownMenuItem>
+
+<DropdownMenuItem asChild>
                                 <Link href={`/${currentSlug}/settings`} className="cursor-pointer">
                                     <Settings className="mr-2 size-4" />
                                     Settings
@@ -191,6 +216,10 @@ export function NavUser({ user, onLogout, subsystemSlug }: NavUserProps) {
                     </DropdownMenuContent>
                 </DropdownMenu>
             </SidebarMenuItem>
+            <ChangePasswordModal
+                open={isPasswordModalOpen}
+                onOpenChange={setIsPasswordModalOpen}
+            />
         </SidebarMenu>
     )
 }

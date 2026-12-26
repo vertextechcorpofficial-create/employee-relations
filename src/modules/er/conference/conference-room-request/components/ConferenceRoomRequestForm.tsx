@@ -1,4 +1,5 @@
 "use client";
+import { fileLink } from "@/lib/file-link";
 import React, { useState } from "react";
 import { useForm, SubmitHandler, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -85,7 +86,7 @@ export const ConferenceRoomRequestForm: React.FC<ConferenceRoomRequestFormProps>
                     <div className="flex gap-4 items-center">
                       {room.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={`${process.env.NEXT_PUBLIC_API_BASE_URL || ""}/assets/${room.image}`} alt={room.name} className="w-24 h-24 object-cover rounded-xl shadow-sm border border-border/50" />
+                        <img src={fileLink(room.image)} alt={room.name} className="w-24 h-24 object-cover rounded-xl shadow-sm border border-border/50" />
                       ) : (
                         <div className="w-24 h-24 bg-gradient-to-br from-muted/50 to-muted rounded-xl flex items-center justify-center border border-border/50 shadow-inner">
                           <MapPin className="w-8 h-8 text-muted-foreground/60" />
